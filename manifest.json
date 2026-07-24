@@ -1,0 +1,16 @@
+{
+  "name": "Portal de Simbologia Militar",
+  "short_name": "Simbologia",
+  "description": "Gerador de símbolos militares terrestres — MIL-STD-2525C / APP-6",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F1F3EF",
+  "theme_color": "#2F5233",
+  "lang": "pt-BR",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
