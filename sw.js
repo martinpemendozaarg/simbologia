@@ -2,7 +2,7 @@
    Guarda a aplicação em cache para funcionar sem conexão.
    IMPORTANTE: ao publicar uma nova versão da página, incremente CACHE
    (v1 -> v2 -> v3...) para que os aparelhos baixem a atualização. */
-var CACHE = "simbologia-v1";
+var CACHE = "simbologia-v2";
 var ARQUIVOS = [
   "./",
   "./index.html",
