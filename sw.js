@@ -1,8 +1,15 @@
-/* Service worker do Portal de Simbologia Militar.
-   Guarda a aplicação em cache para funcionar sem conexão.
-   IMPORTANTE: ao publicar uma nova versão da página, incremente CACHE
-   (v1 -> v2 -> v3...) para que os aparelhos baixem a atualização. */
-var CACHE = "simbologia-v2";
+/* Service worker do Portal de Simbologia Militar — versão 3.
+
+   Estratégia:
+   - A PÁGINA (navegação/documento): rede primeiro, cache como reserva.
+     Assim, com internet o aparelho recebe sempre a versão mais nova; sem
+     internet, abre a última cópia guardada. Isto evita ficar preso a uma
+     versão antiga.
+   - Os demais arquivos (ícones, manifesto): cache primeiro, com atualização
+     em segundo plano.
+
+   Ao publicar uma nova versão, incremente CACHE (v3 -> v4 -> ...). */
+var CACHE = "simbologia-v3";
 var ARQUIVOS = [
   "./",
   "./index.html",
@@ -11,7 +18,6 @@ var ARQUIVOS = [
   "./icon-512.png"
 ];
 
-/* Instalação: baixa e guarda tudo o que a aplicação precisa. */
 self.addEventListener("install", function(ev){
   ev.waitUntil(
     caches.open(CACHE).then(function(c){
@@ -22,7 +28,6 @@ self.addEventListener("install", function(ev){
   );
 });
 
-/* Ativação: apaga versões antigas do cache. */
 self.addEventListener("activate", function(ev){
   ev.waitUntil(
     caches.keys().then(function(nomes){
@@ -35,21 +40,44 @@ self.addEventListener("activate", function(ev){
   );
 });
 
-/* Estratégia: cache primeiro (funciona offline); se houver rede, atualiza
-   a cópia guardada em segundo plano. */
+function ehPagina(req){
+  return req.mode === "navigate" ||
+         req.destination === "document" ||
+         (req.headers.get("accept") || "").indexOf("text/html") > -1;
+}
+
 self.addEventListener("fetch", function(ev){
-  if (ev.request.method !== "GET") return;
-  ev.respondWith(
-    caches.match(ev.request).then(function(resposta){
-      var busca = fetch(ev.request).then(function(rede){
-        if (rede && rede.status === 200 && rede.type === "basic"){
+  var req = ev.request;
+  if (req.method !== "GET") return;
+
+  if (ehPagina(req)){
+    /* rede primeiro: garante que a atualização chegue ao aparelho */
+    ev.respondWith(
+      fetch(req).then(function(rede){
+        if (rede && rede.status === 200){
           var copia = rede.clone();
-          caches.open(CACHE).then(function(c){ c.put(ev.request, copia); });
+          caches.open(CACHE).then(function(c){ c.put("./index.html", copia); });
         }
         return rede;
       }).catch(function(){
-        return resposta || caches.match("./index.html");
-      });
+        return caches.match("./index.html").then(function(r){
+          return r || caches.match("./");
+        });
+      })
+    );
+    return;
+  }
+
+  /* demais arquivos: cache primeiro */
+  ev.respondWith(
+    caches.match(req).then(function(resposta){
+      var busca = fetch(req).then(function(rede){
+        if (rede && rede.status === 200 && rede.type === "basic"){
+          var copia = rede.clone();
+          caches.open(CACHE).then(function(c){ c.put(req, copia); });
+        }
+        return rede;
+      }).catch(function(){ return resposta; });
       return resposta || busca;
     })
   );

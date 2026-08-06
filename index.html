@@ -17,9 +17,35 @@
    ao abrir o arquivo diretamente do disco (file://) é ignorado. */
 if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0){
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("./sw.js").catch(function(){});
+    navigator.serviceWorker.register("./sw.js").then(function(reg){
+      reg.update();                       /* procura nova versão a cada abertura */
+    }).catch(function(){});
   });
 }
+
+/* "Forçar atualização": apaga o cache e recarrega buscando na rede.
+   Resolve o caso de um aparelho preso a uma versão antiga. */
+window.addEventListener("load", function(){
+  var b = document.getElementById("forcarat");
+  if (!b) return;
+  b.addEventListener("click", function(){
+    b.textContent = "Atualizando...";
+    var tarefas = [];
+    if (window.caches && caches.keys){
+      tarefas.push(caches.keys().then(function(ns){
+        return Promise.all(ns.map(function(n){ return caches.delete(n); }));
+      }));
+    }
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations){
+      tarefas.push(navigator.serviceWorker.getRegistrations().then(function(rs){
+        return Promise.all(rs.map(function(r){ return r.unregister(); }));
+      }));
+    }
+    Promise.all(tarefas).catch(function(){}).then(function(){
+      location.replace(location.pathname + "?v=" + Date.now());
+    });
+  });
+});
 </script>
 <script>
 /* Shim de console: alguns visores não implementam console.info/debug e a
@@ -415,6 +441,10 @@ footer{max-width:1100px;margin:8px auto 28px;padding:0 16px;font-size:11.5px;col
   Réplica educacional do Portal de Simbologia do Exército Brasileiro (simbologia.eb.mil.br).
   Motor de renderização: <strong>milsymbol</strong> © Måns Beckman, licença MIT — catálogo conforme MIL-STD-2525C / STANAG APP-6.
   Arquivo autocontido: funciona sem conexão à internet.
+  <div style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <span style="font-family:var(--mono);font-size:11px;color:var(--primaria)">Versão <b id="appver">3</b></span>
+    <button id="forcarat" style="font:inherit;font-size:11px;font-weight:600;color:var(--primaria);background:none;border:1px solid var(--linha);border-radius:4px;padding:4px 10px;cursor:pointer">Forçar atualização</button>
+  </div>
 </footer>
 
 <script>
